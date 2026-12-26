@@ -823,10 +823,10 @@ extension MainWindowController {
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard sender === window else { return true }
         commandBar.close()
-        // Closed in full screen on macOS 27, the window left its Space behind, black in Mission Control (#1238): there
-        // it leaves full screen first and closes once out (closeAfterLeavingFullScreen).
+        // In full screen it closes at once, back to the full-screen window it came from (#2813); on its way in on macOS 27
+        // it waits until it is in, leaves and closes once out (closeAfterLeavingFullScreen).
         switch FullScreenWindowClose(fullScreen: sender.styleMask.contains(.fullScreen), leavingToClose: leavingFullScreenToClose,
-                                     macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                                     entering: enteringFullScreen, macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
                                      alwaysLeaveFirst: Self.closeLeavesFullScreenFirstForTests) {
         case .close:
             return true
@@ -843,7 +843,7 @@ extension MainWindowController {
         }
     }
 
-    /// Scenarios on macOS 26 (#1238): a window closed in full screen leaves it first, as on macOS 27
+    /// Scenarios (#1238): a window closed in full screen leaves it first, as one on its way in does on macOS 27
     /// (cra://debug?closeLeavesFullScreenFirst=1).
     static var closeLeavesFullScreenFirstForTests = false
 
