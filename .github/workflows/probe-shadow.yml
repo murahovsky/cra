@@ -1,0 +1,21 @@
+name: Probe the drawn shadow in Mission Control on macOS 27
+on:
+  push:
+    branches: [probe/shadow-27]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: probe/run.sh 2>&1 | tee /tmp/probe-out.txt; mkdir -p /tmp/probe; mv /tmp/probe-out.txt /tmp/probe/out.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-shadow
+          path: |
+            /tmp/probe/*.txt
+            /tmp/probe/*.log
+            /tmp/probe/*.png
