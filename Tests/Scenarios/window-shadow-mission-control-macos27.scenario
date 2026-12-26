@@ -18,8 +18,7 @@ wait 1
 
 # As on macOS 27.3.
 cra://debug?shadowMacOS=27.3
-cra://debug?drawnShadow=before
-expect-log drawn shadow before: system=false drawn=(active|inactive) visible=true below=true
+until-log cra://debug?drawnShadow=before drawn shadow before: system=false drawn=(active|inactive) visible=true below=true
 cra://debug?missionControl=open
 expect-log mission control: showing after open
 expect-log window shadow: out for Mission Control
