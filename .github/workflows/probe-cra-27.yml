@@ -1,0 +1,41 @@
+name: Probe Cra's full screen close and drawn shadow on macOS 27
+on:
+  push:
+    branches: [probe/cra-27]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: vendor/engine
+          key: engine-${{ runner.arch }}-${{ hashFiles('scripts/fetch-engine.sh') }}
+      - run: sw_vers; scripts/build.sh debug
+      - run: scripts/virtual-display.sh
+      - name: Scenarios
+        env:
+          CRA_TEST_SCREEN: Cra Test Display
+          CRA_SCENARIO_SCREEN: "1"
+          CRA_TEST_REDUCE: "off"
+          CRA_BUDGETS: report
+        run: |
+          mkdir -p /tmp/probe/shots
+          swiftc -O probe/lister.swift -o /tmp/lister
+          scripts/scenario.sh solid-spaces > /dev/null 2>&1 || true
+          /tmp/lister > /tmp/probe/windows.txt 2>&1 &
+          ( while true; do screencapture -x -t jpg "/tmp/probe/shots/$(date +%H%M%S)-a.jpg" "/tmp/probe/shots/$(date +%H%M%S)-b.jpg" 2>/dev/null; sleep 0.3; done ) &
+          for s in close-fullscreen-window-space close-window-entering-fullscreen floating-sidebar-panels-close-with-window window-shadow-mission-control-macos27; do
+            echo "== $s $(date +%H:%M:%S)"; scripts/scenario.sh "$s" 2>&1 | tail -20 || true
+          done | tee /tmp/probe/out.txt
+          kill %1 %2 || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-cra-27
+          path: |
+            /tmp/probe
+            build/scenarios
